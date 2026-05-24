@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Prediksi Harga Pangan DIY</title>
+
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for Interactive Charts & Date Adapter -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    
+    <!-- Math.js for Linear Regression Matrix Operations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+</head>
+<body class="text-slate-800 flex h-screen overflow-hidden antialiased selection:bg-blue-200 selection:text-blue-900">
+
+    <!-- Overlay for Mobile Sidebar -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/40 z-30 hidden backdrop-blur-sm transition-opacity" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-72 bg-white shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-40 flex flex-col h-full absolute md:relative -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out border-r border-slate-100">
+        <div class="p-6 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-600 text-white p-2.5 rounded-xl shadow-lg shadow-blue-500/30">
+                    <i class="ph ph-trend-up text-2xl"></i>
+                </div>
+                <h1 class="text-lg font-bold leading-tight tracking-tight text-slate-800">PHP Tools<br><span class="text-blue-600">Prediksi Harga Pangan</span><br><span class="text-xs font-medium text-slate-500">Daerah Istimewa Yogyakarta</span></h1>
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-slate-600 p-1" onclick="toggleSidebar()">
+                <i class="ph ph-x text-xl"></i>
+            </button>
+        </div>
+
+        <div class="p-6 flex-1 overflow-y-auto">
+            <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                <i class="ph-fill ph-database"></i> Parameter Data
+            </h2>
+            
+            <div class="mb-5 space-y-1">
+                <label class="block text-sm font-medium text-slate-700">Komoditas</label>
+                <div class="relative">
+                    <select id="commoditySelect" class="w-full border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none bg-slate-50 hover:bg-slate-100 cursor-pointer">
+                        <option value="Beras">Beras Kualitas Super I</option>
+                        <option value="Cabai Rawit">Cabai Rawit Merah</option>
+                        <option value="Bawang Merah">Bawang Merah</option>
+                        <option value="Minyak Goreng">Minyak Goreng Curah</option>
+                        <option value="Daging Sapi">Daging Sapi Paha</option>
+                    </select>
+                    <i class="ph ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                </div>
+            </div>
+
+            <div class="mb-5 space-y-1">
+                <label class="block text-sm font-medium text-slate-700">Mulai Historis</label>
+                <div class="relative">
+                    <input type="date" id="startDate" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-slate-50 text-slate-600">
+                </div>
+            </div>
+
+            <div class="mb-6 space-y-1">
+                <label class="block text-sm font-medium text-slate-700">Akhir Historis (Hari Ini)</label>
+                <div class="relative">
+                    <input type="date" id="endDate" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all bg-slate-50 text-slate-600">
+                </div>
+            </div>
+
+            <div class="h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent my-6"></div>
+            
+            <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                <i class="ph-fill ph-chart-polar"></i> Parameter Prediksi
+            </h2>
+            
+            <div class="mb-8">
+                <div class="flex justify-between items-end mb-2">
+                    <label class="block text-sm font-medium text-slate-700">Jangkauan Forecast</label>
+                    <span id="forecastLabel" class="text-xs font-bold px-2 py-1 bg-blue-50 text-blue-600 rounded-lg">7 Hari</span>
+                </div>
+                <input type="range" id="forecastDays" min="1" max="30" value="7" class="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" oninput="document.getElementById('forecastLabel').innerText = this.value + ' Hari'">
+                <div class="flex justify-between text-[10px] text-slate-400 mt-1.5 px-1">
+                    <span>1H</span>
+                    <span>15H</span>
+                    <span>30H</span>
+                </div>
+            </div>
+
+            <button id="processBtn" class="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-3 px-4 rounded-xl shadow-[0_8px_16px_-6px_rgba(37,99,235,0.4)] hover:shadow-[0_12px_20px_-6px_rgba(37,99,235,0.5)] transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                <i class="ph ph-magic-wand text-xl"></i>
+                Jalankan Prediksi
+            </button>
+            
+            <div id="loadingIndicator" class="hidden mt-4 flex items-center justify-center gap-3 text-sm font-medium text-blue-600 bg-blue-50 py-2.5 rounded-xl border border-blue-100">
+                <div class="loader"></div>
+                Menganalisis Data...
+            </div>
+        </div>
+        
+        <div class="p-5 border-t border-slate-100 bg-slate-50">
+            <div class="flex items-start gap-3">
+                <i class="ph-fill ph-cpu text-slate-400 text-xl mt-0.5"></i>
+                <p class="text-[10px] text-slate-500 leading-relaxed font-medium">
+                    Metode: Statistik Multiple Linear Regression (Bukan AI). 100% Kalkulasi Lokal (Math.js). Menjamin privasi data.
+                </p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden bg-[#f8fafc] relative w-full">
+        <!-- Topbar Mobile -->
+        <header class="md:hidden glass-panel border-b border-slate-200 p-4 flex justify-between items-center z-20 sticky top-0">
+            <div class="flex items-center gap-2 font-bold text-lg tracking-tight text-slate-800">
+                <i class="ph-fill ph-trend-up text-blue-600"></i> AgriPredict
+            </div>
+            <button id="mobileMenuBtn" class="text-slate-500 hover:text-blue-600 p-1.5 bg-slate-100 rounded-lg transition-colors" onclick="toggleSidebar()">
+                <i class="ph ph-list text-2xl"></i>
+            </button>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth pb-24">
+            <div class="max-w-6xl mx-auto space-y-6">
+                
+                <!-- Dashboard Header -->
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-2">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-100/50 text-blue-700 text-xs font-semibold mb-3 border border-blue-200/50">
+                            <i class="ph-fill ph-map-pin"></i> D.I. Yogyakarta
+                        </div>
+                        <h2 class="text-3xl md:text-4xl font-extrabold text-slate-800 tracking-tight" id="dashTitle">Analisis: Cabai Rawit Merah</h2>
+                        <p class="text-sm font-medium text-slate-500 mt-1.5 flex items-center gap-1.5">
+                            <i class="ph ph-calendar-blank"></i> <span id="dashSubtitle">Periode: -</span>
+                        </p>
+                    </div>
+                    <div class="text-right hidden md:block">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Status Sistem</p>
+                        <div class="flex items-center gap-2 justify-end">
+                            <span class="relative flex h-3 w-3">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                            </span>
+                            <span class="text-sm font-semibold text-emerald-600">Statistik Lokal Aktif</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+                    <!-- Card 1 -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col relative overflow-hidden group hover:shadow-md transition-shadow">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="ph-fill ph-tag text-5xl text-blue-600"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-500 z-10 flex items-center gap-1.5">
+                            Harga Terakhir
+                        </span>
+                        <div class="mt-3 flex items-baseline gap-1 z-10">
+                            <span class="text-2xl md:text-3xl font-black text-slate-800 tracking-tight" id="kpiLastPrice">Rp -</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Card 2 -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col relative overflow-hidden group hover:shadow-md transition-shadow">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="ph-fill ph-crystal-ball text-5xl text-emerald-600"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-500 z-10 flex items-center gap-1.5">
+                            Prediksi H+1
+                        </span>
+                        <div class="mt-3 flex items-end gap-2 z-10">
+                            <span class="text-2xl md:text-3xl font-black text-emerald-600 tracking-tight leading-none" id="kpiNextPrice">Rp -</span>
+                        </div>
+                        <div class="mt-2">
+                            <span id="kpiTrend" class="inline-flex text-[11px] font-bold px-2 py-1 rounded-md bg-slate-100 text-slate-500">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col relative overflow-hidden group hover:shadow-md transition-shadow">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="ph-fill ph-target text-5xl text-purple-600"></i>
+                        </div>
+                        <div class="flex justify-between items-start z-10">
+                            <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+                                Akurasi Trend (R²)
+                            </span>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1 z-10">
+                            <span class="text-2xl md:text-3xl font-black text-slate-800 tracking-tight" id="kpiR2">-</span>
+                            <span class="text-sm font-medium text-slate-400">/ 1.0</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2 mt-4 overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-1000 ease-out" id="barR2" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col relative overflow-hidden group hover:shadow-md transition-shadow">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="ph-fill ph-ruler text-5xl text-orange-600"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-500 z-10 flex items-center gap-1.5">
+                            Rata-rata Error (MAE)
+                        </span>
+                        <div class="mt-3 flex items-baseline gap-1 z-10">
+                            <span class="text-2xl md:text-3xl font-black text-slate-800 tracking-tight" id="kpiMAE">Rp -</span>
+                        </div>
+                        <p class="text-[11px] font-medium text-slate-400 mt-2 z-10">Margin kesalahan absolut model</p>
+                    </div>
+                </div>
+
+                <!-- Main Chart Area -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6 relative">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 tracking-tight">Visualisasi Pergerakan Harga</h3>
+                            <p class="text-xs font-medium text-slate-500">Garis batas menunjukkan akhir data historis dan awal prediksi.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 text-xs font-semibold bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-sm shadow-blue-500/50"></span><span class="text-slate-600">Aktual</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-400 shadow-sm shadow-red-400/50"></span><span class="text-slate-600">Fitted (Train)</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span><span class="text-slate-600">Forecast</span></div>
+                        </div>
+                    </div>
+                    <div class="relative w-full h-[350px] lg:h-[420px]">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Market Insight Panel -->
+                <div id="marketInsightPanel" class="hidden bg-gradient-to-br from-white to-slate-50 rounded-2xl p-6 border border-slate-200 shadow-sm transition-all duration-500">
+                    <!-- Injected dynamically via JS -->
+                </div>
+                
+                <!-- Information Panel -->
+                <div class="bg-blue-50/50 rounded-2xl p-5 border border-blue-100 flex gap-4 items-start">
+                    <div class="bg-blue-100 p-2 rounded-lg">
+                        <i class="ph-fill ph-lightbulb text-xl text-blue-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-blue-900 text-sm mb-1.5">Penjelasan Kalkulasi Sistem</h4>
+                        <p class="text-xs text-blue-800/80 leading-relaxed text-justify">
+                            Aplikasi ini <b>tidak menggunakan AI pihak ketiga</b>. Prediksi murni dihitung secara lokal di perangkat Anda menggunakan metode statistik <i>Multiple Linear Regression</i> (Regresi Linear Berganda). Jika koneksi ke API PIHPS diblokir oleh peramban lokal (CORS di XAMPP/VS Code), sistem akan otomatis membuat simulasi data yang sangat realistis (mempertimbangkan <i>trend</i>, <i>volatility</i>, efek akhir pekan, dan efek musiman Lebaran 2026).
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Simple Footer -->
+            <footer class="mt-12 pt-6 border-t border-slate-200 text-center">
+                <p class="text-xs font-medium text-slate-400">&copy; FAATHIR DWI ANUGROHO 23.61.0244. Prediksi Harga Menggunakan Linear Regression.</p>
+            </footer>
+        </div>
+        
+        <!-- Toast Notification Container -->
+        <div id="toastContainer" class="absolute bottom-6 right-4 md:right-8 flex flex-col gap-3 z-50 pointer-events-none"></div>
+    </main>
+</body>
+</html>
